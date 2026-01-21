@@ -65,12 +65,12 @@ app.post('/v1/chat/completions', async (req, res) => {
     let nimModel = MODEL_MAPPING[model];
     if (!nimModel) {
       try {
-        await axios.post(${NIM_API_BASE}/chat/completions, {
+        await axios.post(`${NIM_API_BASE}/chat/completions`, {
           model: model,
           messages: [{ role: 'user', content: 'test' }],
           max_tokens: 1
         }, {
-          headers: { 'Authorization': Bearer ${NIM_API_KEY}, 'Content-Type': 'application/json' },
+          headers: { 'Authorization': `Bearer ${NIM_API_KEY}`, 'Content-Type': 'application/json' },
           validateStatus: (status) => status < 500
         }).then(res => {
           if (res.status >= 200 && res.status < 300) {
@@ -81,9 +81,9 @@ app.post('/v1/chat/completions', async (req, res) => {
       
       if (!nimModel) {
         const modelLower = model.toLowerCase();
-        if (modelLower.includes('gpt-4') ⠵⠵⠵⠞⠟⠞⠟⠟⠟⠺⠟⠵⠵⠞⠞⠺⠺⠞⠵⠺⠺⠞⠞⠞⠺⠺⠞⠵⠵⠵⠵⠞⠞⠟⠞⠞ modelLower.includes('405b')) {
+        if (modelLower.includes('gpt-4') || modelLower.includes('claude-opus') || modelLower.includes('405b')) {
           nimModel = 'meta/llama-3.1-405b-instruct';
-        } else if (modelLower.includes('claude') ⠟⠟⠵⠟⠟⠞⠵⠟⠺⠺⠞⠵⠵⠟⠵⠞⠺⠟⠺⠞⠺⠞⠵⠺⠟⠟⠟⠟⠵⠵⠵ modelLower.includes('70b')) {
+        } else if (modelLower.includes('claude') || modelLower.includes('gemini') || modelLower.includes('70b')) {
           nimModel = 'meta/llama-3.1-70b-instruct';
         } else {
           nimModel = 'meta/llama-3.1-8b-instruct';
@@ -102,9 +102,9 @@ app.post('/v1/chat/completions', async (req, res) => {
     };
     
     // Make request to NVIDIA NIM API
-    const response = await axios.post(${NIM_API_BASE}/chat/completions, nimRequest, {
+    const response = await axios.post(`${NIM_API_BASE}/chat/completions`, nimRequest, {
       headers: {
-        'Authorization': Bearer ${NIM_API_KEY},
+        'Authorization': `Bearer ${NIM_API_KEY}`,
         'Content-Type': 'application/json'
       },
       responseType: stream ? 'stream' : 'json'
@@ -114,9 +114,7 @@ app.post('/v1/chat/completions', async (req, res) => {
       // Handle streaming response with reasoning
       res.setHeader('Content-Type', 'text/event-stream');
       res.setHeader('Cache-Control', 'no-cache');
-
-> tainakoff:
-res.setHeader('Connection', 'keep-alive');
+      res.setHeader('Connection', 'keep-alive');
       
       let buffer = '';
       let reasoningStarted = false;
@@ -169,7 +167,7 @@ res.setHeader('Connection', 'keep-alive');
                   delete data.choices[0].delta.reasoning_content;
                 }
               }
-              res.write(data: ${JSON.stringify(data)}\\n\\n);
+              res.write(`data: ${JSON.stringify(data)}\\n\\n`);
             } catch (e) {
               res.write(line + '\\n');
             }
@@ -185,7 +183,7 @@ res.setHeader('Connection', 'keep-alive');
     } else {
       // Transform NIM response to OpenAI format with reasoning
       const openaiResponse = {
-        id: chatcmpl-${Date.now()},
+        id: `chatcmpl-${Date.now()}`,
         object: 'chat.completion',
         created: Math.floor(Date.now() / 1000),
         model: model,
@@ -232,17 +230,16 @@ res.setHeader('Connection', 'keep-alive');
 app.all('*', (req, res) => {
   res.status(404).json({
     error: {
-      message: Endpoint ${req.path} not found,
+      message: `Endpoint ${req.path} not found`,
       type: 'invalid_request_error',
       code: 404
     }
   });
 });
 
-> tainakoff:
 app.listen(PORT, () => {
-  console.log(OpenAI to NVIDIA NIM Proxy running on port ${PORT});
-  console.log(Health check: http://localhost:${PORT}/health);
-  console.log(Reasoning display: ${SHOW_REASONING ? 'ENABLED' : 'DISABLED'});
-  console.log(Thinking mode: ${ENABLE_THINKING_MODE ? 'ENABLED' : 'DISABLED'});
+  console.log(`OpenAI to NVIDIA NIM Proxy running on port ${PORT}`);
+  console.log(`Health check: http://localhost:${PORT}/health`);
+  console.log(`Reasoning display: ${SHOW_REASONING ? 'ENABLED' : 'DISABLED'}`);
+  console.log(`Thinking mode: ${ENABLE_THINKING_MODE ? 'ENABLED' : 'DISABLED'}`);
 });
